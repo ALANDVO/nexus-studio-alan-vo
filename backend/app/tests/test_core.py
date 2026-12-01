@@ -494,3 +494,66 @@ class TestHealthDetailed:
             assert "region" in region_info
             assert "prefix" in region_info
             assert "supported_inference_types" in region_info
+
+
+class TestBootstrapRequestURLValidation:
+    """Validate BootstrapRequest bootstrap_url field URL format."""
+
+    def test_valid_https_url(self):
+        """Valid HTTPS URL should be accepted."""
+        from app.api.core import BootstrapRequest
+        req = BootstrapRequest(
+            bootstrap_url="https://example.com/bootstrap",
+            client_id="test-client",
+            tenant_id="test-tenant",
+        )
+        assert req.bootstrap_url == "https://example.com/bootstrap"
+
+    def test_valid_http_url(self):
+        """Valid HTTP URL should be accepted."""
+        from app.api.core import BootstrapRequest
+        req = BootstrapRequest(
+            bootstrap_url="http://localhost:8080/bootstrap",
+            client_id="test-client",
+            tenant_id="test-tenant",
+        )
+        assert req.bootstrap_url == "http://localhost:8080/bootstrap"
+
+    def test_invalid_no_scheme(self):
+        """URL without scheme should be rejected."""
+        from app.api.core import BootstrapRequest
+        try:
+            req = BootstrapRequest(
+                bootstrap_url="example.com/bootstrap",
+                client_id="test-client",
+                tenant_id="test-tenant",
+            )
+            assert False, "Should have raised ValidationError"
+        except Exception as e:
+            assert "bootstrap_url" in str(e).lower() or "validation" in str(e).lower()
+
+    def test_invalid_ftp_scheme(self):
+        """FTP URL should be rejected."""
+        from app.api.core import BootstrapRequest
+        try:
+            req = BootstrapRequest(
+                bootstrap_url="ftp://example.com/bootstrap",
+                client_id="test-client",
+                tenant_id="test-tenant",
+            )
+            assert False, "Should have raised ValidationError"
+        except Exception as e:
+            assert "bootstrap_url" in str(e).lower() or "validation" in str(e).lower()
+
+    def test_invalid_no_host(self):
+        """URL with scheme but no host should be rejected."""
+        from app.api.core import BootstrapRequest
+        try:
+            req = BootstrapRequest(
+                bootstrap_url="https:",
+                client_id="test-client",
+                tenant_id="test-tenant",
+            )
+            assert False, "Should have raised ValidationError"
+        except Exception as e:
+            assert "bootstrap_url" in str(e).lower() or "validation" in str(e).lower()
