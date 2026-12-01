@@ -1,6 +1,7 @@
+from urllib.parse import urlparse
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, validator
 from typing import Optional
 
 from app.services.bedrock_resolver import get_resolver, ModelResolution, RegionPrefix
@@ -61,6 +62,16 @@ class BootstrapRequest(BaseModel):
     tenant_id: str = Field(..., description="Azure AD tenant ID")
     scopes: Optional[list[str]] = None
     account: Optional[str] = None
+
+    @validator("bootstrap_url")
+    def validate_bootstrap_url(cls, v: str) -> str:
+        """Validate that bootstrap_url is a valid HTTP/HTTPS URL."""
+        parsed = urlparse(v)
+        if parsed.scheme not in ("http", "https"):
+            raise ValueError("bootstrap_url must be a valid HTTP or HTTPS URL")
+        if not parsed.netloc:
+            raise ValueError("bootstrap_url must include a host")
+        return v
 
 
 class BootstrapResponse(BaseModel):
