@@ -297,6 +297,26 @@ class TestBedrockResolverUnit:
 
 
 class TestIAMPolicyGeneratorUnit:
+    def test_resolve_model_with_foreign_prefix(self):
+        """Test resolve_model with model having regional prefix different from target region."""
+        from app.services.bedrock_resolver import get_resolver, RegionPrefix, InferenceType
+
+        resolver = get_resolver()
+        # Model with au prefix in us region - should use us prefix
+        resolution = resolver.resolve_model('us-east-1', 'au.anthropic.claude-3-sonnet-20240229-v1:0')
+        assert resolution.is_valid
+        assert resolution.prefix == RegionPrefix.US
+        assert resolution.inference_profile_id == 'us.anthropic.claude-3-sonnet-20240229-v1:0'
+        assert InferenceType.ON_DEMAND in resolution.inference_types_supported
+        assert InferenceType.INFERENCE_PROFILE in resolution.inference_types_supported
+        # Model with us prefix in apac region - should use apac prefix
+        resolution = resolver.resolve_model('ap-northeast-1', 'us.anthropic.claude-3-sonnet-20240229-v1:0')
+        assert resolution.is_valid
+        assert resolution.prefix == RegionPrefix.APAC
+        assert resolution.inference_profile_id == 'apac.anthropic.claude-3-sonnet-20240229-v1:0'
+        assert InferenceType.ON_DEMAND in resolution.inference_types_supported
+        assert InferenceType.INFERENCE_PROFILE in resolution.inference_types_supported
+
     def test_generate_policy(self):
         from app.services.iam_policy_generator import IAMPolicyGenerator
         from app.services.bedrock_resolver import get_resolver
