@@ -501,6 +501,43 @@ class TestBootstrapTokenUnit:
         # Get token without account - should use "default" key (different from user1/user2)
         result3 = manager.bootstrap_flow()
         assert result3["token_source"] == "interactive"  # No cache under "default"
+
+    def test_bootstrap_flow_expired_token_fallback(self):
+        """Test bootstrap flow falls back to interactive when cached token is expired."""
+        from app.services.bootstrap_token import (
+            create_bootstrap_config,
+            BootstrapTokenManager,
+            TokenSource,
+            TokenInfo,
+        )
+        import time
+
+        config = create_bootstrap_config(
+            bootstrap_url="https://example.com/bootstrap",
+            client_id="test-client",
+            tenant_id="test-tenant",
+        )
+        manager = BootstrapTokenManager(config)
+
+        # Pre-seed an EXPIRED cached token (already past expiry)
+        cached_token = TokenInfo(
+            access_token="expired-token-value",
+            expires_at=int(time.time()) - 60,  # 1 minute ago - expired
+            token_source=TokenSource.CACHE,
+            expires_in=-60,
+        )
+        manager.msal_client._token_cache["default"] = cached_token
+
+        # Flow should fall back to interactive since cached token is expired
+        result = manager.bootstrap_flow()
+        assert "gateway_token" in result
+        assert "bootstrap_expires_at" in result
+        assert "token_source" in result
+        # Should use interactive fallback, not cache
+        assert result["token_source"] == "interactive"
+        # Interactive token should be fresh
+        assert result["token_expires_in"] == 3600
+
 class TestHealthDetailed:
     def test_health_detailed(self, client):
         response = client.get("/api/v1/health/detailed")
