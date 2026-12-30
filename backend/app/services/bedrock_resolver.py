@@ -163,6 +163,17 @@ class BedrockModelResolver:
 
         Returns a ModelResolution with the resolved identifier and validation info.
         """
+        if not foundation_model_id:
+            return ModelResolution(
+                region=region,
+                foundation_model_id=foundation_model_id or "",
+                inference_profile_id="",
+                prefix=self.get_prefix_for_region(region),
+                inference_types_supported=[],
+                is_valid=False,
+                error_message="Foundation model ID must not be empty",
+            )
+
         prefix = self.get_prefix_for_region(region)
         capabilities = self.get_region_capabilities(region)
 
