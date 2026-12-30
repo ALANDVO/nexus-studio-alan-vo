@@ -104,6 +104,20 @@ class TestBedrockResolver:
         assert data["is_valid"] is False
         assert "Unknown foundation model" in data["error_message"]
 
+    def test_resolve_empty_model_id(self, client):
+        """Test resolve_model with empty foundation_model_id returns validation error."""
+        response = client.post(
+            "/api/v1/bedrock/resolve",
+            json={
+                "region": "us-east-1",
+                "foundation_model_id": "",
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["is_valid"] is False
+        assert "Foundation model ID" in data["error_message"].lower() or "model" in data["error_message"].lower()
+
 
 class TestIAMPolicyGenerator:
     def test_generate_policy_us_region(self, client):
